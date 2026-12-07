@@ -1,0 +1,139 @@
+# Configuration mappings for SFP and Prioritert Arbeidsstyrkestatus
+
+[sfp]
+needed_cols = [
+    "status2",
+    "status4",
+    "akt_ordutd",
+    "akt_loheltid",
+    "akt_lodeltid",
+    "akt_lolto",
+    "akt_selvst",
+    "akt_intro"
+]
+
+aktiv_values = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+
+aktiv_navn = [
+    "Sysselsatt",
+    "Sysselsatt og under utdanning",
+    "Under utdanning",
+    "Introduksjonsordning",
+    "Registrert helt ledige",
+    "Andre arbeidssøkende",
+    "Helserelaterte ytelser",
+    "Sosialhjelp",
+    "Kontantstøtte eller enslig forsørger",
+    "Andre grupper",
+    "Ukjent status"
+]
+
+aktiv_navn_kort = [
+    "Sysselsatt",
+    "Sysselsatt og under utdanning",
+    "Under utdanning",
+    "Under utdanning",
+    "Registrert ledig eller på tiltak",
+    "Registrert ledig eller på tiltak",
+    "Annet",
+    "Annet",
+    "Annet",
+    "Annet",
+    "Ukjent status"
+]
+
+[prioritert]
+# Level 1 Mappings
+i_arbeid_codes = ["0808", "0816", "0824", "0832", "1608", "2408"]
+utenfor_codes = [
+    "3208", "3216", "4816", "3240", "4008", "4848", "4856", "4864",
+    "5616", "5632", "3224", "4808", "5608", "5624", "5640", "6408",
+    "6416", "6424", "6432"
+]
+ukjent_codes = ["7208"]
+
+# Level 2 Mappings
+syss_codes = ["0808", "0816", "0824", "0832", "1608"]
+ledig_codes = ["2408"]
+tiltak_codes = ["3208", "3216", "4816"]
+intro_codes = ["3240"]
+utd_codes = ["4008"]
+aap_ufore_codes = ["4848", "4856", "4864"]
+pensjon_codes = ["5616", "5632"]
+andre_codes = [
+    "3224", "4808", "5608", "5624", "5640", "6408", "6416", "6424", "6432"
+]
+ukjent_level2_codes = ["7208"]
+
+# Level 3 Mappings
+syss_level3_codes = ["0808", "0816", "0824", "0832", "1608"]
+ledig_level3_codes = ["2408"]
+tiltak_level3_codes = ["3208", "3216", "4816"]
+intro_level3_codes = ["3240"]
+utd_level3_codes = ["4008"]
+aap_level3_codes = ["4848"]
+ufore_level3_codes = ["4856", "4864"]
+afp_level3_codes = ["5616"]
+alder_level3_codes = ["5632"]
+andre_level3_codes = [
+    "3224", "4808", "5608", "5624", "5640", "6408", "6416", "6424", "6432"
+]
+ukjent_level3_codes = ["7208"]
+
+# Level 4 Mappings
+i_arbeid_tiltak_utd_codes = [
+    "0808", "0816", "0824", "0832", "1608",
+    "3208", "3216", "4816", "3240", "4008"
+]
+utenfor_level4_codes = [
+    "2408", "4848", "4856", "4864", "5616", "5632",
+    "3224", "4808", "5608", "5624", "5640", "6408", "6416", "6424", "6432"
+]
+ukjent_level4_codes = ["7208"]
+
+# Level String Labels
+[prioritert.niva1]
+labels = [
+    "I arbeidsstyrken",
+    "Utenfor arbeidsstyrken",
+    "Ukjent status"
+]
+
+[prioritert.niva2]
+labels = [
+    "Sysselsatte",
+    "Registrerte arbeidsledige",
+    "Deltakere på arbeidsmarkedstiltak",
+    "Introduksjonsprogram",
+    "Under ordinær utdanning",
+    "Mottakere av arbeidsavklaringspenger/uføretrygd",
+    "Mottakere av AFP/alderspensjon",
+    "Andre",
+    "Ukjent status"
+]
+
+[prioritert.niva3]
+labels = [
+    "Sysselsatte og under ordinær utdanning",
+    "Sysselsatte og mottar arbeidsavklaringspenger",
+    "Sysselsatte og mottar uføretrygd",
+    "Sysselsatt og mottar AFP/alderspensjon",
+    "Sysselsatte ellers",
+    "Registrerte arbeidsledige",
+    "Deltakere på arbeidsmarkedstiltak", # Index 6: Default tiltak label
+    "Introduksjonsprogram",              # Index 7: Default intro label
+    "Under ordinær utdanning",
+    "Mottaker av arbeidsavklaringspenger",
+    "Mottaker av uføretrygd",
+    "Mottaker av AFP",
+    "Mottaker av alderspensjon",
+    "Andre ordninger",
+    "Ukjent status"
+]
+
+[prioritert.niva4]
+labels = [
+    "I arbeid, under utdanning eller på arbeidsmarkedstiltak",
+    "Utenfor arbeid, utdanning og arbeidsmarkedstiltak (inkl. NEET for personer 15–29 år)",
+    "Ukjent status"
+]
