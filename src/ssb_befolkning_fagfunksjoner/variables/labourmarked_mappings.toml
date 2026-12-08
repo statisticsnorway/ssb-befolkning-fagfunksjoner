@@ -2,8 +2,6 @@
 
 [sfp]
 needed_cols = [
-    "status2",
-    "status4",
     "akt_ordutd",
     "akt_loheltid",
     "akt_lodeltid",
@@ -12,37 +10,59 @@ needed_cols = [
     "akt_intro"
 ]
 
-aktiv_values = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+[sfp.labels.value]
+syss     = 1
+syss_utd = 2
+utd      = 3
+intro    = 4
+ledige   = 5
+arbeids  = 6
+helse    = 7
+sosial   = 8
+kontant  = 9
+andre    = 10
+ukjent   = 11
 
-aktiv_navn = [
-    "Sysselsatt",
-    "Sysselsatt og under utdanning",
-    "Under utdanning",
-    "Introduksjonsordning",
-    "Registrert helt ledige",
-    "Andre arbeidssøkende",
-    "Helserelaterte ytelser",
-    "Sosialhjelp",
-    "Kontantstøtte eller enslig forsørger",
-    "Andre grupper",
-    "Ukjent status"
-]
+[sfp.labels.name]
+syss     = "Sysselsatt"
+syss_utd = "Sysselsatt og under utdanning"
+utd      = "Under utdanning"
+intro    = "Introduksjonsordning"
+ledige   = "Registrert helt ledige"
+arbeids  = "Andre arbeidssøkende"
+helse    = "Helserelaterte ytelser"
+sosial   = "Sosialhjelp"
+kontant  = "Kontantstøtte eller enslig forsørger"
+andre    = "Andre grupper"
+ukjent   = "Ukjent status"
 
-aktiv_navn_kort = [
-    "Sysselsatt",
-    "Sysselsatt og under utdanning",
-    "Under utdanning",
-    "Under utdanning",
-    "Registrert ledig eller på tiltak",
-    "Registrert ledig eller på tiltak",
-    "Annet",
-    "Annet",
-    "Annet",
-    "Annet",
-    "Ukjent status"
-]
+[sfp.labels.shortname]
+syss     = "Sysselsatt"
+syss_utd = "Sysselsatt og under utdanning"
+utd      = "Under utdanning"
+intro    = "Under utdanning"
+ledige   = "Registrert ledig eller på tiltak"
+arbeids  = "Registrert ledig eller på tiltak"
+helse    = "Annet"
+sosial   = "Annet"
+kontant  = "Annet"
+andre    = "Annet"
+ukjent   = "Ukjent status"
 
-[prioritert]
+
+[prioritert.codes.status4]
+employed = ["0808", "0816", "0824", "0832", "1608"]
+unemployed = ["2408"]
+social_benefits = ["3208", "3216", "4816"]
+intro = ["3240"]
+education = ["4008"]
+aap = ["4848"]
+disability_benefits = ["4856", "4864"]
+afp =  ["5616"]
+pension = ["5632"]
+other = ["3224", "4808", "5608", "5624", "5640", "6408", "6416", "6424", "6432"]
+unknown = ["7208"]
+
 # Level 1 Mappings
 i_arbeid_codes = ["0808", "0816", "0824", "0832", "1608", "2408"]
 utenfor_codes = [
@@ -53,32 +73,28 @@ utenfor_codes = [
 ukjent_codes = ["7208"]
 
 # Level 2 Mappings
-syss_codes = ["0808", "0816", "0824", "0832", "1608"]
-ledig_codes = ["2408"]
-tiltak_codes = ["3208", "3216", "4816"]
-intro_codes = ["3240"]
-utd_codes = ["4008"]
-aap_ufore_codes = ["4848", "4856", "4864"]
-pensjon_codes = ["5616", "5632"]
-andre_codes = [
-    "3224", "4808", "5608", "5624", "5640", "6408", "6416", "6424", "6432"
-]
-ukjent_level2_codes = ["7208"]
+syss_codes =            ["0808", "0816", "0824", "0832", "1608"]
+ledig_codes =           ["2408"]
+tiltak_codes =          ["3208", "3216", "4816"]
+intro_codes =           ["3240"]
+utd_codes =             ["4008"]
+aap_ufore_codes =       ["4848", "4856", "4864"]
+pensjon_codes =         ["5616", "5632"]
+andre_codes =           ["3224", "4808", "5608", "5624", "5640", "6408", "6416", "6424", "6432"]
+ukjent_level2_codes =   ["7208"]
 
 # Level 3 Mappings
-syss_level3_codes = ["0808", "0816", "0824", "0832", "1608"]
-ledig_level3_codes = ["2408"]
-tiltak_level3_codes = ["3208", "3216", "4816"]
-intro_level3_codes = ["3240"]
-utd_level3_codes = ["4008"]
-aap_level3_codes = ["4848"]
-ufore_level3_codes = ["4856", "4864"]
-afp_level3_codes = ["5616"]
-alder_level3_codes = ["5632"]
-andre_level3_codes = [
-    "3224", "4808", "5608", "5624", "5640", "6408", "6416", "6424", "6432"
-]
-ukjent_level3_codes = ["7208"]
+syss_level3_codes =     ["0808", "0816", "0824", "0832", "1608"]
+ledig_level3_codes =    ["2408"]
+tiltak_level3_codes =   ["3208", "3216", "4816"]
+intro_level3_codes =    ["3240"]
+utd_level3_codes =      ["4008"]
+aap_level3_codes =      ["4848"]
+ufore_level3_codes =    ["4856", "4864"]
+afp_level3_codes =      ["5616"]
+alder_level3_codes =    ["5632"]
+andre_level3_codes =    ["3224", "4808", "5608", "5624", "5640", "6408", "6416", "6424", "6432"]
+ukjent_level3_codes =   ["7208"]
 
 # Level 4 Mappings
 i_arbeid_tiltak_utd_codes = [
