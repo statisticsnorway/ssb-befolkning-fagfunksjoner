@@ -13,22 +13,15 @@ with _mapping_file.open("rb") as _f:
     _MAPPINGS = tomllib.load(_f)
 
 
-def _classify_sfp(df: pd.DataFrame, status2_col: str, status4_col: str) -> pd.DataFrame:
-    """Helper function to perform SFP classification."""
-    sfp_map = _MAPPINGS["sfp"]
-    needed = [
-        status2_col,
-        status4_col,
-        *sfp_map["needed_cols"][2:],  # Dynamic inclusion of other needed cols
-    ]
-
-    if not all(col in df.columns for col in needed):
-        return df
-
-    codes = sfp_map["codes"]
-    flag_act = sfp_map["values"]["flag_active"]
-    flag_inact = sfp_map["values"]["flag_inactive"]
-
+def _get_sfp_conditions(
+    df: pd.DataFrame,
+    status2_col: str,
+    status4_col: str,
+    codes: dict[str, Any],
+    flag_act: str,
+    flag_inact: str,
+) -> list[pd.Series]:
+    """Generates the boolean conditions for SFP classification."""
     cond_syss = (df[status2_col].isin(codes["sysselsatt_status2"])) & (
         df["akt_ordutd"] == flag_inact
     )
@@ -62,7 +55,7 @@ def _classify_sfp(df: pd.DataFrame, status2_col: str, status4_col: str) -> pd.Da
     )
     cond_ukjent = df[status2_col].isin(codes["ukjent_status2"])
 
-    conditions = [
+    return [
         cond_syss,
         cond_syss_utd,
         cond_utd,
@@ -75,6 +68,27 @@ def _classify_sfp(df: pd.DataFrame, status2_col: str, status4_col: str) -> pd.Da
         cond_andre,
         cond_ukjent,
     ]
+
+
+def _classify_sfp(df: pd.DataFrame, status2_col: str, status4_col: str) -> pd.DataFrame:
+    """Helper function to perform SFP classification."""
+    sfp_map = _MAPPINGS["sfp"]
+    needed = [
+        status2_col,
+        status4_col,
+        *sfp_map["needed_cols"][2:],  # Dynamic inclusion of other needed cols
+    ]
+
+    if not all(col in df.columns for col in needed):
+        return df
+
+    codes = sfp_map["codes"]
+    flag_act = sfp_map["values"]["flag_active"]
+    flag_inact = sfp_map["values"]["flag_inactive"]
+
+    conditions = _get_sfp_conditions(
+        df, status2_col, status4_col, codes, flag_act, flag_inact
+    )
 
     df["aktiv"] = np.select(conditions, sfp_map["aktiv_values"], default=None)  # type: ignore[call-overload]
     df["aktiv_navn"] = np.select(conditions, sfp_map["aktiv_navn"], default=None)  # type: ignore[call-overload]
@@ -133,6 +147,13 @@ def _classify_niva2(s4: pd.Series, p_map: dict[str, Any]) -> pd.Series:
     )
 
 
+def _get_active_flag(df: pd.DataFrame, col: str, flag: str) -> pd.Series:
+    """Returns a boolean series indicating if the flag column matches the active value."""
+    if col in df.columns:
+        return df[col] == flag
+    return pd.Series(False, index=df.index)
+
+
 def _classify_niva3(
     df: pd.DataFrame,
     s4: pd.Series,
@@ -144,26 +165,10 @@ def _classify_niva3(
 
     flag_act = p_map.get("flag_active", "1")
 
-    has_utd = (
-        df["akt_ordutd"] == flag_act
-        if "akt_ordutd" in df.columns
-        else pd.Series(False, index=df.index)
-    )
-    has_aap = (
-        df["akt_aap"] == flag_act
-        if "akt_aap" in df.columns
-        else pd.Series(False, index=df.index)
-    )
-    has_ufore = (
-        df["akt_ufore"] == flag_act
-        if "akt_ufore" in df.columns
-        else pd.Series(False, index=df.index)
-    )
-    has_pensjon = (
-        df["akt_pensjon"] == flag_act
-        if "akt_pensjon" in df.columns
-        else pd.Series(False, index=df.index)
-    )
+    has_utd = _get_active_flag(df, "akt_ordutd", flag_act)
+    has_aap = _get_active_flag(df, "akt_aap", flag_act)
+    has_ufore = _get_active_flag(df, "akt_ufore", flag_act)
+    has_pensjon = _get_active_flag(df, "akt_pensjon", flag_act)
 
     cond_syss_utd = is_syss & has_utd
     cond_syss_aap = is_syss & has_aap
