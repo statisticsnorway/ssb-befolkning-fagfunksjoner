@@ -25,28 +25,42 @@ def _classify_sfp(df: pd.DataFrame, status2_col: str, status4_col: str) -> pd.Da
     if not all(col in df.columns for col in needed):
         return df
 
-    cond_syss = (df[status2_col].isin(["08", "16"])) & (df["akt_ordutd"] == "0")
-    cond_syss_utd = (df[status2_col].isin(["08", "16"])) & (df["akt_ordutd"] == "1")
+    codes = sfp_map["codes"]
+    flag_act = sfp_map["values"]["flag_active"]
+    flag_inact = sfp_map["values"]["flag_inactive"]
+
+    cond_syss = (df[status2_col].isin(codes["sysselsatt_status2"])) & (
+        df["akt_ordutd"] == flag_inact
+    )
+    cond_syss_utd = (df[status2_col].isin(codes["sysselsatt_status2"])) & (
+        df["akt_ordutd"] == flag_act
+    )
     cond_utd = (
-        (df["akt_loheltid"] == "0")
-        & (df["akt_lodeltid"] == "0")
-        & (df["akt_lolto"] == "0")
-        & (df["akt_selvst"] == "0")
-        & (df["akt_intro"] == "0")
-        & (df["akt_ordutd"] == "1")
+        (df["akt_loheltid"] == flag_inact)
+        & (df["akt_lodeltid"] == flag_inact)
+        & (df["akt_lolto"] == flag_inact)
+        & (df["akt_selvst"] == flag_inact)
+        & (df["akt_intro"] == flag_inact)
+        & (df["akt_ordutd"] == flag_act)
     )
-    cond_intro = (df["akt_intro"] == "1") & (~df[status2_col].isin(["08", "16"]))
+    cond_intro = (df["akt_intro"] == flag_act) & (
+        ~df[status2_col].isin(codes["sysselsatt_status2"])
+    )
     cond_ledige = (
-        (df[status2_col] == "24") & (df["akt_ordutd"] != "1") & (df["akt_intro"] != "1")
+        df[status2_col].isin(codes["ledige_status2"])
+        & (df["akt_ordutd"] != flag_act)
+        & (df["akt_intro"] != flag_act)
     )
-    cond_arbeids = (df[status4_col].isin(["3208", "3216", "3224", "3232"])) & (
-        df["akt_ordutd"] != "1"
+    cond_arbeids = df[status4_col].isin(codes["arbeidsmarkedstiltak_status4"]) & (
+        df["akt_ordutd"] != flag_act
     )
-    cond_helse = df[status2_col] == "48"
-    cond_sosial = df[status4_col] == "6424"
-    cond_kontant = df[status4_col].isin(["6408", "6416"])
-    cond_andre = (df[status4_col].isin(["6432"])) | (df[status2_col] == "56")
-    cond_ukjent = df[status2_col] == "72"
+    cond_helse = df[status2_col].isin(codes["helse_status2"])
+    cond_sosial = df[status4_col].isin(codes["sosial_status4"])
+    cond_kontant = df[status4_col].isin(codes["kontant_status4"])
+    cond_andre = df[status4_col].isin(codes["andre_status4"]) | df[status2_col].isin(
+        codes["andre_status2"]
+    )
+    cond_ukjent = df[status2_col].isin(codes["ukjent_status2"])
 
     conditions = [
         cond_syss,
@@ -128,23 +142,25 @@ def _classify_niva3(
     """Maps status4 and active flags to Level 3 labels."""
     is_syss = s4.isin(p_map["syss_level3_codes"])
 
+    flag_act = p_map.get("flag_active", "1")
+
     has_utd = (
-        df["akt_ordutd"] == "1"
+        df["akt_ordutd"] == flag_act
         if "akt_ordutd" in df.columns
         else pd.Series(False, index=df.index)
     )
     has_aap = (
-        df["akt_aap"] == "1"
+        df["akt_aap"] == flag_act
         if "akt_aap" in df.columns
         else pd.Series(False, index=df.index)
     )
     has_ufore = (
-        df["akt_ufore"] == "1"
+        df["akt_ufore"] == flag_act
         if "akt_ufore" in df.columns
         else pd.Series(False, index=df.index)
     )
     has_pensjon = (
-        df["akt_pensjon"] == "1"
+        df["akt_pensjon"] == flag_act
         if "akt_pensjon" in df.columns
         else pd.Series(False, index=df.index)
     )
@@ -170,7 +186,9 @@ def _classify_niva3(
 
     labels = list(p_map["niva3"]["labels"])
     if merge_intro_and_measures:
-        labels[7] = labels[6]
+        tiltak_idx = p_map["niva3"].get("tiltak_index", 6)
+        intro_idx = p_map["niva3"].get("intro_index", 7)
+        labels[intro_idx] = labels[tiltak_idx]
 
     return pd.Series(
         np.select(  # type: ignore[call-overload]

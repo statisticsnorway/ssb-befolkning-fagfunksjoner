@@ -42,7 +42,23 @@ aktiv_navn_kort = [
     "Ukjent status"
 ]
 
+[sfp.codes]
+sysselsatt_status2 = ["08", "16"]
+arbeidsmarkedstiltak_status4 = ["3208", "3216", "3224", "3232"]
+ledige_status2 = ["24"]
+helse_status2 = ["48"]
+sosial_status4 = ["6424"]
+kontant_status4 = ["6408", "6416"]
+andre_status4 = ["6432"]
+andre_status2 = ["56"]
+ukjent_status2 = ["72"]
+
+[sfp.values]
+flag_active = "1"
+flag_inactive = "0"
+
 [prioritert]
+flag_active = "1"
 # Level 1 Mappings
 i_arbeid_codes = ["0808", "0816", "0824", "0832", "1608", "2408"]
 utenfor_codes = [
@@ -113,6 +129,8 @@ labels = [
 ]
 
 [prioritert.niva3]
+tiltak_index = 6
+intro_index = 7
 labels = [
     "Sysselsatte og under ordinær utdanning",
     "Sysselsatte og mottar arbeidsavklaringspenger",
