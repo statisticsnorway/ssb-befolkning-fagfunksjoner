@@ -1,13 +1,13 @@
-from typing import TypeAlias
 from typing import Literal
-from typing import assert_never
 
 import pandas as pd
 
-from ssb_befolkning_fagfunksjoner.variables.labourmarked_helpers import classify_prioritert
+from ssb_befolkning_fagfunksjoner.variables.labourmarked_helpers import (
+    classify_prioritert,
+)
 from ssb_befolkning_fagfunksjoner.variables.labourmarked_helpers import classify_sfp
 
-StatusScheme: TypeAlias = Literal["sfp", "prioritert"]
+type StatusScheme = Literal["sfp", "prioritert"]
 
 
 def status(
@@ -21,20 +21,24 @@ def status(
 
     Args:
         df: Input DataFrame.
-        status8_col: Name of the 8-digit status column.
         status2_col: Name of the output 2-digit status column.
         status4_col: Name of the output 4-digit status column.
+        status8_col: Name of the 8-digit status column.
 
     Returns:
         The DataFrame with the status2 and status4 columns added.
+
+    Raises:
+        ValueError: If `status8_col` is missing from the DataFrame.
     """
     df = df.copy()
+
     if status8_col not in df.columns:
         raise ValueError(f"DataFrame is missing required column: {status8_col}")
 
     # Normalize to string and extract first 2 and 4 characters
-    df[status2_col] = df[status8_col].astype(str).str.zfill(8).str[:2]
-    df[status4_col] = df[status8_col].astype(str).str.zfill(8).str[:4]
+    df[status2_col] = df[status8_col].astype("string").str.zfill(8).str[:2]
+    df[status4_col] = df[status8_col].astype("string").str.zfill(8).str[:4]
 
     return df
 
@@ -54,7 +58,7 @@ def sfp_status(
     Args:
         df: Input DataFrame.
         scheme: The classification scheme to use. Must be either "sfp" (default)
-            or "prioritert" (Prioritert arbeidsstyrkestatus). 
+            or "prioritert" (Prioritert arbeidsstyrkestatus).
         level: Levels to add, from 1 to 4. Only valid with `scheme`="prioritert".
             Can be a single integer, a list of integers, or None for which all levels are added.
         merge_intro_and_measures: If True, count "Introduksjonsprogram" as
@@ -73,27 +77,33 @@ def sfp_status(
     df = df.copy()
     if scheme == "sfp" and (level is not None or merge_intro_and_measures):
         raise ValueError(
-            "`level` and `merge_intro_and_measures only apply to scheme='prioritert'"
+            "`level` and `merge_intro_and_measures` only apply to scheme='prioritert'"
         )
 
-    # Derive status2 and status4
-    df = status(
-        df, status2_col=status2_col, status4_col=status4_col, status8_col=status8_col
-    )
-
-    match scheme:
-        case "sfp":
-            return classify_sfp(
-                df, status2_col=status2_col, status4_col=status4_col
-            )
-
-        case "prioritert":
-            return classify_prioritert(
+    if scheme == "sfp":
+        if status2_col not in df.columns or status4_col not in df.columns:
+            df = status(
                 df,
-                level=level,
-                merge_intro_and_measures=merge_intro_and_measures,
+                status2_col=status2_col,
                 status4_col=status4_col,
+                status8_col=status8_col,
             )
+        return classify_sfp(df, status2_col=status2_col, status4_col=status4_col)
 
-        case _:
-            assert_never(scheme)
+    elif scheme == "prioritert":
+        if status4_col not in df.columns:
+            df = status(
+                df,
+                status2_col=status2_col,
+                status4_col=status4_col,
+                status8_col=status8_col,
+            )
+        return classify_prioritert(
+            df,
+            level=level,
+            merge_intro_and_measures=merge_intro_and_measures,
+            status4_col=status4_col,
+        )
+
+    else:
+        raise ValueError("Scheme must be either 'sfp' or 'prioritert'.")

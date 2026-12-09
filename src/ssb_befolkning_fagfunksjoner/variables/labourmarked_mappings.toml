@@ -7,73 +7,35 @@ needed_cols = [
     "akt_lodeltid",
     "akt_lolto",
     "akt_selvst",
-    "akt_intro"
+    "akt_intro",
 ]
 
 [sfp.codes.status2]
-employed   = ["08", "16"]
-unemployed = ["24"]
-health     = ["48"]
-other      = ["56"]
-unknown    = ["72"]
+sysselsatt   = ["08", "16"]
+arbeidsledig = ["24"]
+helse        = ["48"]
+andre        = ["56"]
+ukjent       = ["72"]
 
 [sfp.codes.status4]
-employment_benefits     = ["3208", "3216", "3224", "3232"]
-financial_assistance    = ["6424"]
-cash_benefits           = ["6408", "6416"]
-other                   = ["6432"]
+arbeidssoekende = ["3208", "3216", "3224", "3232"]
+sosialhjelp    = ["6424"]
+kontantstoette  = ["6408", "6416"]
+andre          = ["6432"]
 
-[sfp.labels.value]
-employed                = 1
-employed_with_education = 2
-education               = 3
-intro                   = 4
-unemployed              = 5
-job_seeker              = 6
-health                  = 7
-social                  = 8
-cash                    = 9
-other                   = 10
-unknown                 = 11
-
-[sfp.labels.name]
-employed                = "Sysselsatt"
-employed_with_education = "Sysselsatt og under utdanning"
-education               = "Under utdanning"
-intro                   = "Introduksjonsordning"
-unemployed              = "Registrert helt ledige"
-job_seeker              = "Andre arbeidssøkende"
-health                  = "Helserelaterte ytelser"
-social                  = "Sosialhjelp"
-cash                    = "Kontantstøtte eller enslig forsørger"
-other                   = "Andre grupper"
-unknown                 = "Ukjent status"
-
-[sfp.labels.shortname]
-employed                = "Sysselsatt"
-employed_with_education = "Sysselsatt og under utdanning"
-education               = "Under utdanning"
-intro                   = "Under utdanning"
-unemployed              = "Registrert ledig eller på tiltak"
-job_seeker              = "Registrert ledig eller på tiltak"
-health                  = "Annet"
-social                  = "Annet"
-cash                    = "Annet"
-other                   = "Annet"
-unknown                 = "Ukjent status"
 
 [prioritert]
 needed_cols_level3 = ["akt_ordutd", "akt_aap", "akt_ufore", "akt_pensjon"]
 
 [prioritert.codes.status4]
-employed            = ["0808", "0816", "0824", "0832", "1608"]
-unemployed          = ["2408"]
-labour_measures     = ["3208", "3216", "4816"]
+sysselsatt          = ["0808", "0816", "0824", "0832", "1608"]
+arbeidsledig        = ["2408"]
+arbeidsmarkedstiltak = ["3208", "3216", "4816"]
 intro               = ["3240"]
-education           = ["4008"]
+utdanning           = ["4008"]
 aap                 = ["4848"]
-disability_benefits = ["4856", "4864"]
+ufoeretrygd          = ["4856", "4864"]
 afp                 = ["5616"]
-retirement_pension  = ["5632"]
-other               = ["3224", "4808", "5608", "5624", "5640", "6408", "6416", "6424", "6432"]
-unknown             = ["7208"]
+alderspensjon       = ["5632"]
+andre               = ["3224", "4808", "5608", "5624", "5640", "6408", "6416", "6424", "6432"]
+ukjent              = ["7208"]

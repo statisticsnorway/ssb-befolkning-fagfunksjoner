@@ -44,9 +44,9 @@ def test_sfp_status_sfp_scheme() -> None:
 
 def test_sfp_status_sfp_missing_columns() -> None:
     df = pd.DataFrame({"status2": ["08"], "status4": ["0808"]})
-    result = sfp_status(df, scheme="sfp")
-    # Missing required columns should return df unmodified without adding new columns
-    assert "aktiv" not in result.columns
+    # Missing required active columns should raise ValueError
+    with pytest.raises(ValueError, match="DataFrame is missing required column"):
+        sfp_status(df, scheme="sfp")
 
 
 def test_sfp_status_prioritert_scheme_all_levels() -> None:
@@ -66,6 +66,9 @@ def test_sfp_status_prioritert_scheme_all_levels() -> None:
                 "7208",  # Ukjent
             ],
             "akt_ordutd": ["0"] * 11,
+            "akt_aap": ["0"] * 11,
+            "akt_ufore": ["0"] * 11,
+            "akt_pensjon": ["0"] * 11,
         }
     )
 
@@ -117,13 +120,21 @@ def test_sfp_status_prioritert_scheme_all_levels() -> None:
     )
     assert (
         result.loc[1, "prioritert_niva4"]
-        == "Utenfor arbeid, utdanning og arbeidsmarkedstiltak (inkl. NEET for personer 15–29 år)"  # noqa: RUF001
+        == "Utenfor arbeid, utdanning og arbeidsmarkedstiltak (inkl. NEET for personer 15-29 år)"
     )
     assert result.loc[10, "prioritert_niva4"] == "Ukjent status"
 
 
 def test_sfp_status_prioritert_level_selection() -> None:
-    df = pd.DataFrame({"status4": ["0808", "2408"]})
+    df = pd.DataFrame(
+        {
+            "status4": ["0808", "2408"],
+            "akt_ordutd": ["0", "0"],
+            "akt_aap": ["0", "0"],
+            "akt_ufore": ["0", "0"],
+            "akt_pensjon": ["0", "0"],
+        }
+    )
 
     # Test single level selection (int)
     res_single = sfp_status(df, scheme="prioritert", level=2)
@@ -157,12 +168,22 @@ def test_sfp_status_prioritert_level_3_sysselsatte_subgroups() -> None:
         == "Sysselsatte og mottar arbeidsavklaringspenger"
     )
     assert result.loc[2, "prioritert_niva3"] == "Sysselsatte og mottar uføretrygd"
-    assert result.loc[3, "prioritert_niva3"] == "Sysselsatt og mottar AFP/alderspensjon"
+    assert (
+        result.loc[3, "prioritert_niva3"] == "Sysselsatte og mottar AFP/alderspensjon"
+    )
     assert result.loc[4, "prioritert_niva3"] == "Sysselsatte ellers"
 
 
 def test_sfp_status_prioritert_merge_intro_and_measures() -> None:
-    df = pd.DataFrame({"status4": ["3240", "3208"]})
+    df = pd.DataFrame(
+        {
+            "status4": ["3240", "3208"],
+            "akt_ordutd": ["0", "0"],
+            "akt_aap": ["0", "0"],
+            "akt_ufore": ["0", "0"],
+            "akt_pensjon": ["0", "0"],
+        }
+    )
 
     # Without merge
     res_no_merge = sfp_status(
@@ -183,8 +204,9 @@ def test_sfp_status_prioritert_merge_intro_and_measures() -> None:
 
 def test_invalid_scheme() -> None:
     df = pd.DataFrame({"status4": ["0808"]})
-    with pytest.raises(ValueError, match="Scheme must be either 'sfp' or 'prioritert'"):
-        sfp_status(df, scheme="invalid")
+    # Type alias checks can raise TypeCheckError under typeguard, or ValueError otherwise
+    with pytest.raises((ValueError, TypeError)):
+        sfp_status(df, scheme="invalid")  # type: ignore[arg-type]
 
 
 def test_status_extraction() -> None:
@@ -225,3 +247,38 @@ def test_sfp_status_automatic_derivation_from_status8() -> None:
     assert (
         result.loc[0, "aktiv"] == 1
     )  # Sysselsatt (since status2="08" and akt_ordutd="0")
+
+
+def test_sfp_status_non_string_columns_raises_type_error() -> None:
+    df = pd.DataFrame(
+        {
+            "status4": [808],  # int instead of str
+            "akt_ordutd": ["0"],
+            "akt_aap": ["0"],
+            "akt_ufore": ["0"],
+            "akt_pensjon": ["0"],
+        }
+    )
+    with pytest.raises(TypeError, match="Column\\(s\\) must be of string dtype"):
+        sfp_status(df, scheme="prioritert")
+
+
+def test_sfp_status_invalid_arguments_and_levels() -> None:
+    df = pd.DataFrame({"status4": ["0808"]})
+
+    with pytest.raises(
+        ValueError,
+        match="`level` and `merge_intro_and_measures` only apply to scheme='prioritert'",
+    ):
+        sfp_status(df, scheme="sfp", level=1)
+
+    with pytest.raises(ValueError, match="Invalid level\\(s\\)"):
+        sfp_status(df, scheme="prioritert", level=5)
+
+
+def test_status_missing_status8_col() -> None:
+    df = pd.DataFrame({"other_col": ["12345678"]})
+    with pytest.raises(
+        ValueError, match="DataFrame is missing required column: pers_status8"
+    ):
+        status(df)
