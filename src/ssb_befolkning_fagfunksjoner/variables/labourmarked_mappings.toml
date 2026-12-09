@@ -18,57 +18,57 @@ other      = ["56"]
 unknown    = ["72"]
 
 [sfp.codes.status4]
-job_seekers     = ["3208", "3216", "3224", "3232"]
-social          = ["6424"]
-cash_benefit    = ["6408", "6416"]
-other           = ["6432"]
+employment_benefits     = ["3208", "3216", "3224", "3232"]
+financial_assistance    = ["6424"]
+cash_benefits           = ["6408", "6416"]
+other                   = ["6432"]
 
 [sfp.labels.value]
-employed           = 1
-employed_education = 2
-education          = 3
-intro              = 4
-unemployed         = 5
-job_seekers        = 6
-health             = 7
-social             = 8
-cash_benefit       = 9
-other              = 10
-unknown            = 11
+employed                = 1
+employed_with_education = 2
+education               = 3
+intro                   = 4
+unemployed              = 5
+job_seeker              = 6
+health                  = 7
+social                  = 8
+cash                    = 9
+other                   = 10
+unknown                 = 11
 
 [sfp.labels.name]
-employed           = "Sysselsatt"
-employed_education = "Sysselsatt og under utdanning"
-education          = "Under utdanning"
-intro              = "Introduksjonsordning"
-unemployed         = "Registrert helt ledige"
-job_seekers        = "Andre arbeidssøkende"
-health             = "Helserelaterte ytelser"
-social             = "Sosialhjelp"
-cash_benefit       = "Kontantstøtte eller enslig forsørger"
-other              = "Andre grupper"
-unknown            = "Ukjent status"
+employed                = "Sysselsatt"
+employed_with_education = "Sysselsatt og under utdanning"
+education               = "Under utdanning"
+intro                   = "Introduksjonsordning"
+unemployed              = "Registrert helt ledige"
+job_seeker              = "Andre arbeidssøkende"
+health                  = "Helserelaterte ytelser"
+social                  = "Sosialhjelp"
+cash                    = "Kontantstøtte eller enslig forsørger"
+other                   = "Andre grupper"
+unknown                 = "Ukjent status"
 
 [sfp.labels.shortname]
-employed           = "Sysselsatt"
-employed_education = "Sysselsatt og under utdanning"
-education          = "Under utdanning"
-intro              = "Under utdanning"
-unemployed         = "Registrert ledig eller på tiltak"
-job_seekers        = "Registrert ledig eller på tiltak"
-health             = "Annet"
-social             = "Annet"
-cash_benefit       = "Annet"
-other              = "Annet"
-unknown            = "Ukjent status"
+employed                = "Sysselsatt"
+employed_with_education = "Sysselsatt og under utdanning"
+education               = "Under utdanning"
+intro                   = "Under utdanning"
+unemployed              = "Registrert ledig eller på tiltak"
+job_seeker              = "Registrert ledig eller på tiltak"
+health                  = "Annet"
+social                  = "Annet"
+cash                    = "Annet"
+other                   = "Annet"
+unknown                 = "Ukjent status"
 
 [prioritert]
 needed_cols_level3 = ["akt_ordutd", "akt_aap", "akt_ufore", "akt_pensjon"]
 
-[prioritert.codes]
+[prioritert.codes.status4]
 employed            = ["0808", "0816", "0824", "0832", "1608"]
 unemployed          = ["2408"]
-social_benefits     = ["3208", "3216", "4816"]
+labour_measures     = ["3208", "3216", "4816"]
 intro               = ["3240"]
 education           = ["4008"]
 aap                 = ["4848"]
@@ -77,41 +77,3 @@ afp                 = ["5616"]
 retirement_pension  = ["5632"]
 other               = ["3224", "4808", "5608", "5624", "5640", "6408", "6416", "6424", "6432"]
 unknown             = ["7208"]
-
-[prioritert.labels.level1]
-in_labour_force      = "I arbeidsstyrken"
-outside_labour_force = "Utenfor arbeidsstyrken"
-unknown              = "Ukjent status"
-
-[prioritert.labels.level2]
-employed       = "Sysselsatte"
-unemployed     = "Registrerte arbeidsledige"
-measures       = "Deltakere på arbeidsmarkedstiltak"
-intro          = "Introduksjonsprogram"
-education      = "Under ordinær utdanning"
-aap_disability = "Mottakere av arbeidsavklaringspenger/uføretrygd"
-pension        = "Mottakere av AFP/alderspensjon"
-other          = "Andre"
-unknown        = "Ukjent status"
-
-[prioritert.labels.level3]
-employed_education  = "Sysselsatte og under ordinær utdanning"
-employed_aap        = "Sysselsatte og mottar arbeidsavklaringspenger"
-employed_disability = "Sysselsatte og mottar uføretrygd"
-employed_pension    = "Sysselsatte og mottar AFP/alderspensjon"
-employed_other      = "Sysselsatte ellers"
-unemployed          = "Registrerte arbeidsledige"
-measures            = "Deltakere på arbeidsmarkedstiltak"
-intro               = "Introduksjonsprogram"
-education           = "Under ordinær utdanning"
-aap                 = "Mottaker av arbeidsavklaringspenger"
-disability          = "Mottaker av uføretrygd"
-afp                 = "Mottaker av AFP"
-retirement          = "Mottaker av alderspensjon"
-other               = "Andre ordninger"
-unknown             = "Ukjent status"
-
-[prioritert.labels.level4]
-active  = "I arbeid, under utdanning eller på arbeidsmarkedstiltak"
-outside = "Utenfor arbeid, utdanning og arbeidsmarkedstiltak (inkl. NEET for personer 15–29 år)"
-unknown = "Ukjent status"
