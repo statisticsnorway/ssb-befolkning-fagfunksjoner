@@ -29,7 +29,7 @@ def status(
     """
     df = df.copy()
     if status8_col not in df.columns:
-        return df
+        raise ValueError(f"DataFrame is missing required column: {status8_col}")
 
     # Normalize to string and extract first 2 and 4 characters
     df[status2_col] = df[status8_col].astype(str).str.zfill(8).str[:2]
@@ -48,34 +48,37 @@ def sfp_status(
     status4_col: str = "status4",
     status8_col: str = "pers_status8",
 ) -> pd.DataFrame:
-    """Classifies individuals into labor market groups based on SFP status or Prioritert Arbeidsstyrkestatus.
+    """Classifies individuals into labour market groups.
 
     Args:
         df: Input DataFrame.
-        scheme: The classification scheme to use. Must be either 'sfp' (default) or 'prioritert'.
-        level: If scheme is 'prioritert', specifies which levels (1, 2, 3, or 4) to add.
-               Can be a single integer, a list of integers, or None (adds all levels by default).
-        status4_col: Name of the column containing status4 (4-digit code).
-        status2_col: Name of the column containing status2 (2-digit code).
-        status8_col: Name of the 8-digit status column, if present. If present and status2/status4
-                     are missing, they will be automatically generated.
-        merge_intro_and_measures: If True and scheme is 'prioritert' at level 3, merges
-                                  "Introduksjonsprogram" and "Deltakere på arbeidsmarkedstiltak"
-                                  into "Deltakere på arbeidsmarkedstiltak".
+        scheme: The classification scheme to use. Must be either "sfp" (default)
+            or "prioritert" (Prioritert arbeidsstyrkestatus). 
+        level: Levels to add, from 1 to 4. Only valid with `scheme`="prioritert".
+            Can be a single integer, a list of integers, or None for which all levels are added.
+        merge_intro_and_measures: If True, count "Introduksjonsprogram" as
+            "Deltakere på arbeidsmarkedstiltak" at level 3. Only valid with `scheme`="prioritert".
+        status2_col: Name of the 2-digit status column.
+        status4_col: Name of the 4-digit status column.
+        status8_col: Name of the 8-digit status column. Used to derive the
+            2- and 4-digit columns if they are missing.
 
     Returns:
         The DataFrame with the new classification columns added.
+
+    Raises:
+        ValueError: If `level` or `merge_intro_and_measures` is used with scheme "sfp".
     """
     df = df.copy()
-
-    # Automatically derive status2 and status4 if status8_col is in the DataFrame
-    if status8_col in df.columns:
-        df = status(
-            df,
-            status8_col=status8_col,
-            status2_col=status2_col,
-            status4_col=status4_col,
+    if scheme == "sfp" and (level is not None or merge_intro_and_measures):
+        raise ValueError(
+            "`level` and `merge_intro_and_measures only apply to scheme='prioritert'"
         )
+
+    # Derive status2 and status4
+    df = status(
+        df, status2_col=status2_col, status4_col=status4_col, status8_col=status8_col
+    )
 
     if scheme == "sfp":
         return _classify_sfp(
