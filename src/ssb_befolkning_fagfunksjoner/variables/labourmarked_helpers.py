@@ -1,3 +1,4 @@
+from functools import cache
 import tomllib
 from importlib.resources import files
 from typing import Any
@@ -6,261 +7,267 @@ import numpy as np
 import pandas as pd
 
 
+@cache
 def _load_labourmarked_config() -> dict[str, Any]:
-    with files("ssb_befolkning_fagfunksjoner.variables").joinpath("labourmarked_mappings.toml").open("rb") as f:
+    path = files("ssb_befolkning_fagfunksjoner.variables").joinpath("labourmarked_mappings.toml")
+    with path.open("rb") as f:
         return tomllib.load(f)
+
+
+def _match(conditions: dict[str, pd.Series]) -> pd.Series:
+    """Return the key of the first condition each row matches, or <NA>."""
+    matched = pd.Series(
+        np.select(
+            [c.fillna(False).astype(bool) for c in conditions.values()],
+            list(conditions),
+            default="",
+        ),
+        index=next(iter(conditions.values())).index,
+    )
+    return matched.mask(matched == "").astype("string")
+
+
+def _code_flags(
+    df: pd.DataFrame, col: str, codes: dict[str, list[str]]
+) -> dict[str, pd.Series]:
+    """One boolean Series per basic code group."""
+    return {name: df[col].isin(c) for name, c in codes.items()}
 
 
 def _get_sfp_conditions(
     df: pd.DataFrame,
+    codes: dict[str, dict[str, list[str]]],
+    *,
     status2_col: str,
     status4_col: str,
-    codes: dict[str, Any],
-    flag_act: str,
-    flag_inact: str,
-) -> list[pd.Series]:
+) -> dict[str, pd.Series]:
     """Generates the boolean conditions for SFP classification."""
-    cond_syss = (df[status2_col].isin(codes["sysselsatt_status2"])) & (
-        df["akt_ordutd"] == flag_inact
-    )
-    cond_syss_utd = (df[status2_col].isin(codes["sysselsatt_status2"])) & (
-        df["akt_ordutd"] == flag_act
-    )
-    cond_utd = (
-        (df["akt_loheltid"] == flag_inact)
-        & (df["akt_lodeltid"] == flag_inact)
-        & (df["akt_lolto"] == flag_inact)
-        & (df["akt_selvst"] == flag_inact)
-        & (df["akt_intro"] == flag_inact)
-        & (df["akt_ordutd"] == flag_act)
-    )
-    cond_intro = (df["akt_intro"] == flag_act) & (
-        ~df[status2_col].isin(codes["sysselsatt_status2"])
-    )
-    cond_ledige = (
-        df[status2_col].isin(codes["ledige_status2"])
-        & (df["akt_ordutd"] != flag_act)
-        & (df["akt_intro"] != flag_act)
-    )
-    cond_arbeids = df[status4_col].isin(codes["arbeidsmarkedstiltak_status4"]) & (
-        df["akt_ordutd"] != flag_act
-    )
-    cond_helse = df[status2_col].isin(codes["helse_status2"])
-    cond_sosial = df[status4_col].isin(codes["sosial_status4"])
-    cond_kontant = df[status4_col].isin(codes["kontant_status4"])
-    cond_andre = df[status4_col].isin(codes["andre_status4"]) | df[status2_col].isin(
-        codes["andre_status2"]
-    )
-    cond_ukjent = df[status2_col].isin(codes["ukjent_status2"])
+    is2 = _code_flags(df, status2_col, codes["status2"])
+    is4 = _code_flags(df, status4_col, codes["status4"])
 
-    return [
-        cond_syss,
-        cond_syss_utd,
-        cond_utd,
-        cond_intro,
-        cond_ledige,
-        cond_arbeids,
-        cond_helse,
-        cond_sosial,
-        cond_kontant,
-        cond_andre,
-        cond_ukjent,
-    ]
+    has_education = df["akt_ordutd"] == "1"
+    has_intro_prog = df["akt_intro"] == "1"
+    has_no_work_or_intro = (
+        df[["akt_loheltid", "akt_lodeltid", "akt_lolto", "akt_selvst", "akt_intro"]]
+        == "0"
+    ).all(axis=1)
+
+    return {
+        "employed": is2["employed"] & ~has_education,
+        "employed_with_education": is2["employed"] & has_education,
+        "education": has_no_work_or_intro & has_education,
+        "intro": has_intro_prog & ~is2["employed"],
+        "unemployed": is2["unemployed"] & ~has_education & ~has_intro_prog,
+        "job_seeker": is4["employment_benefits"] & ~has_education,
+        "health": is2["health"],
+        "social": is4["financial_assistance"],
+        "cash": is4["cash_benefits"],
+        "other": is2["other"] | is4["other"],
+        "unknown": is2["unknown"],
+    }
 
 
-def _classify_sfp(df: pd.DataFrame, status2_col: str, status4_col: str) -> pd.DataFrame:
+def classify_sfp(
+    df: pd.DataFrame,
+    *,
+    status2_col: str,
+    status4_col: str
+) -> pd.DataFrame:
     """Helper function to perform SFP classification."""
-    sfp_map = _MAPPINGS["sfp"]
-    needed = [
-        status2_col,
-        status4_col,
-        *sfp_map["needed_cols"][2:],  # Dynamic inclusion of other needed cols
-    ]
+    sfp_config: dict[str, Any] = _load_labourmarked_config()["sfp"]
+    labels: dict[str, dict[str, Any]] = sfp_config["labels"]
+    needed_cols = [status2_col, status4_col, *sfp_config["needed_cols"]]
 
-    if not all(col in df.columns for col in needed):
-        return df
-
-    codes = sfp_map["codes"]
-    flag_act = sfp_map["values"]["flag_active"]
-    flag_inact = sfp_map["values"]["flag_inactive"]
+    missing = [col for col in needed_cols if col not in df.columns]
+    if missing:
+        raise ValueError(f"DataFrame is missing required column(s): {missing}")
 
     conditions = _get_sfp_conditions(
-        df, status2_col, status4_col, codes, flag_act, flag_inact
+        df, sfp_config["codes"], status2_col=status2_col, status4_col=status4_col
     )
 
-    df["aktiv"] = np.select(conditions, sfp_map["aktiv_values"], default=None)  # type: ignore[call-overload]
-    df["aktiv_navn"] = np.select(conditions, sfp_map["aktiv_navn"], default=None)  # type: ignore[call-overload]
-    df["aktiv_navn_kort"] = np.select(  # type: ignore[call-overload]
-        conditions, sfp_map["aktiv_navn_kort"], default=None
-    )
+    matched = _match(conditions)
+
+    df = df.copy()
+    df["aktiv"] = matched.map(labels["value"]).astype("Int64")
+    df["aktiv_navn"] = matched.map(labels["name"]).astype("string")
+    df["aktiv_navn_kort"] = matched.map(labels["shortname"]).astype("string")
 
     return df
 
 
-def _classify_niva1(s4: pd.Series, p_map: dict[str, Any]) -> pd.Series:
-    """Maps status4 to Level 1 labels."""
-    cond_i_arbeid = s4.isin(p_map["i_arbeid_codes"])
-    cond_utenfor = s4.isin(p_map["utenfor_codes"])
-    cond_ukjent = s4.isin(p_map["ukjent_codes"])
-
-    return pd.Series(
-        np.select(  # type: ignore[call-overload]
-            [cond_i_arbeid, cond_utenfor, cond_ukjent],
-            p_map["niva1"]["labels"],
-            default=None,
-        ),
-        index=s4.index,
-    )
-
-
-def _classify_niva2(s4: pd.Series, p_map: dict[str, Any]) -> pd.Series:
-    """Maps status4 to Level 2 labels."""
-    cond_syss = s4.isin(p_map["syss_codes"])
-    cond_ledig = s4.isin(p_map["ledig_codes"])
-    cond_tiltak = s4.isin(p_map["tiltak_codes"])
-    cond_intro = s4.isin(p_map["intro_codes"])
-    cond_utd = s4.isin(p_map["utd_codes"])
-    cond_aap_ufore = s4.isin(p_map["aap_ufore_codes"])
-    cond_pensjon = s4.isin(p_map["pensjon_codes"])
-    cond_andre = s4.isin(p_map["andre_codes"])
-    cond_ukjent = s4.isin(p_map["ukjent_level2_codes"])
-
-    return pd.Series(
-        np.select(  # type: ignore[call-overload]
-            [
-                cond_syss,
-                cond_ledig,
-                cond_tiltak,
-                cond_intro,
-                cond_utd,
-                cond_aap_ufore,
-                cond_pensjon,
-                cond_andre,
-                cond_ukjent,
-            ],
-            p_map["niva2"]["labels"],
-            default=None,
-        ),
-        index=s4.index,
-    )
-
-
-def _get_active_flag(df: pd.DataFrame, col: str, flag: str) -> pd.Series:
-    """Returns a boolean series indicating if the flag column matches the active value."""
-    if col in df.columns:
-        return df[col] == flag
-    return pd.Series(False, index=df.index)
-
-
-def _classify_niva3(
+def _get_prioritert_conditions1(
     df: pd.DataFrame,
-    s4: pd.Series,
-    p_map: dict[str, Any],
+    codes: dict[str, dict[str, list[str]]],
+    *,
+    status4_col: str,
+) -> dict[str, pd.Series]:
+    """Maps status4 to Level 1 labels."""
+    is4 = _code_flags(df, status4_col, codes["status4"])
+
+    return {
+        "I arbeidsstyrken": is4["employed"] | is4["unemployed"],
+        "Utenfor arbeidsstyrken": (
+            is4["labour_measures"]
+            | is4["intro"]
+            | is4["education"]
+            | is4["aap"]
+            | is4["disability_benefits"]
+            | is4["afp"]
+            | is4["retirement_pension"]
+            | is4["other"]
+        ),
+        "Ukjent status": is4["unknown"],
+    }
+
+
+def _get_prioritert_conditions2(
+    df: pd.DataFrame,
+    codes: dict[str, dict[str, list[str]]],
+    *,
+    status4_col: str,
+) -> dict[str, pd.Series]:
+    """Maps status4 to Level 2 labels."""
+    is4 = _code_flags(df, status4_col, codes["status4"])
+
+    return {
+        "Sysselsatte": is4["employed"],
+        "Registrerte arbeidsledige": is4["unemployed"],
+        "Deltakere på arbeidsmarkedstiltak": is4["labour_measures"],
+        "Introduksjonsprogram": is4["intro"],
+        "Under ordinær utdanning": is4["education"],
+        "Mottakere av arbeidsavklaringspenger/uføretrygd": is4["aap"] | is4["disability_benefits"],
+        "Mottakere av AFP/alderspensjon": is4["afp"] | is4["retirement_pension"],
+        "Andre": is4["other"],
+        "Ukjent status": is4["unknown"],
+    }
+
+
+def _get_prioritert_conditions3(
+    df: pd.DataFrame,
+    codes: dict[str, dict[str, list[str]]],
     merge_intro_and_measures: bool,
-) -> pd.Series:
+    *,
+    status4_col: str,
+) -> dict[str, pd.Series]:
     """Maps status4 and active flags to Level 3 labels."""
-    is_syss = s4.isin(p_map["syss_level3_codes"])
+    is4 = _code_flags(df, status4_col, codes["status4"])
+    employed = is4["employed"]
 
-    flag_act = p_map.get("flag_active", "1")
+    has_education = df["akt_ordutd"] == "1"
+    has_aap = df["akt_aap"] == "1"
+    has_disability_benefits = df["akt_ufore"] == "1"
+    has_pension = df["akt_pensjon"] == "1"
 
-    has_utd = _get_active_flag(df, "akt_ordutd", flag_act)
-    has_aap = _get_active_flag(df, "akt_aap", flag_act)
-    has_ufore = _get_active_flag(df, "akt_ufore", flag_act)
-    has_pensjon = _get_active_flag(df, "akt_pensjon", flag_act)
+    conditions = {
+        "Sysselsatte og under ordinær utdanning": employed & has_education,
+        "Sysselsatte og mottar arbeidsavklaringspenger": employed & has_aap,
+        "Sysselsatte og mottar uføretrygd": employed & has_disability_benefits,
+        "Sysselsatte og mottar AFP/alderspensjon": employed & has_pension,
+        "Sysselsatte ellers": employed & ~(has_education | has_aap | has_disability_benefits | has_pension),
+        "Registrerte arbeidsledige": is4["unemployed"],
+        "Deltakere på arbeidsmarkedstiltak": is4["labour_measures"],
+        "Introduksjonsprogram": is4["intro"],
+        "Under ordinær utdanning": is4["education"],
+        "Mottaker av arbeidsavklaringspenger": is4["aap"],
+        "Mottaker av uføretrygd": is4["disability_benefits"],
+        "Mottaker av AFP": is4["afp"],
+        "Mottaker av alderspensjon": is4["retirement_pension"],
+        "Andre ordninger": is4["other"],
+        "Ukjent status": is4["unknown"],
+    }
 
-    cond_syss_utd = is_syss & has_utd
-    cond_syss_aap = is_syss & has_aap
-    cond_syss_ufore = is_syss & has_ufore
-    cond_syss_pensjon = is_syss & has_pensjon
-    cond_syss_ellers = is_syss & ~(
-        cond_syss_utd | cond_syss_aap | cond_syss_ufore | cond_syss_pensjon
-    )
-
-    cond_ledig = s4.isin(p_map["ledig_level3_codes"])
-    cond_tiltak = s4.isin(p_map["tiltak_level3_codes"])
-    cond_intro = s4.isin(p_map["intro_level3_codes"])
-    cond_utd = s4.isin(p_map["utd_level3_codes"])
-    cond_aap = s4.isin(p_map["aap_level3_codes"])
-    cond_ufore = s4.isin(p_map["ufore_level3_codes"])
-    cond_afp = s4.isin(p_map["afp_level3_codes"])
-    cond_alder = s4.isin(p_map["alder_level3_codes"])
-    cond_andre = s4.isin(p_map["andre_level3_codes"])
-    cond_ukjent = s4.isin(p_map["ukjent_level3_codes"])
-
-    labels = list(p_map["niva3"]["labels"])
     if merge_intro_and_measures:
-        tiltak_idx = p_map["niva3"].get("tiltak_index", 6)
-        intro_idx = p_map["niva3"].get("intro_index", 7)
-        labels[intro_idx] = labels[tiltak_idx]
-
-    return pd.Series(
-        np.select(  # type: ignore[call-overload]
-            [
-                cond_syss_utd,
-                cond_syss_aap,
-                cond_syss_ufore,
-                cond_syss_pensjon,
-                cond_syss_ellers,
-                cond_ledig,
-                cond_tiltak,
-                cond_intro,
-                cond_utd,
-                cond_aap,
-                cond_ufore,
-                cond_afp,
-                cond_alder,
-                cond_andre,
-                cond_ukjent,
-            ],
-            labels,
-            default=None,
-        ),
-        index=s4.index,
-    )
+        conditions["Deltakere på arbeidsmarkedstiltak"] |= conditions.pop(
+            "Introduksjonsprogram"
+        )
+    
+    return conditions
 
 
-def _classify_niva4(s4: pd.Series, p_map: dict[str, Any]) -> pd.Series:
+
+def _get_prioritert_conditions4(
+    df: pd.DataFrame,
+    codes: dict[str, dict[str, list[str]]],
+    *,
+    status4_col: str,
+) -> dict[str, pd.Series]:
     """Maps status4 to Level 4 labels."""
-    cond_i_arbeid_tiltak_utd = s4.isin(p_map["i_arbeid_tiltak_utd_codes"])
-    cond_utenfor = s4.isin(p_map["utenfor_level4_codes"])
-    cond_ukjent = s4.isin(p_map["ukjent_level4_codes"])
+    is4 = _code_flags(df, status4_col, codes["status4"])
 
-    return pd.Series(
-        np.select(  # type: ignore[call-overload]
-            [cond_i_arbeid_tiltak_utd, cond_utenfor, cond_ukjent],
-            p_map["niva4"]["labels"],
-            default=None,
+    return {
+        "I arbeid, under utdanning eller på arbeidsmarkedstiltak": (
+            is4["employed"]
+            | is4["labour_measures"]
+            | is4["intro"]
+            | is4["education"]
         ),
-        index=s4.index,
-    )
+        "Utenfor arbeid, utdanning og arbeidsmarkedstiltak (inkl. NEET for personer 15–29 år)": (
+            is4["unemployed"]
+            | is4["aap"]
+            | is4["disability_benefits"]
+            | is4["afp"]
+            | is4["retirement_pension"]
+            | is4["other"]
+         ),
+        "Ukjent status": is4["unknown"]
+    }
 
 
-def _classify_prioritert(
+def classify_prioritert(
     df: pd.DataFrame,
     level: int | list[int] | None,
-    status4_col: str,
     merge_intro_and_measures: bool,
+    *,
+    status4_col: str = "status4",
 ) -> pd.DataFrame:
     """Helper function to perform Prioritert Arbeidsstyrkestatus classification across levels."""
-    p_map = _MAPPINGS["prioritert"]
-    s4 = df[status4_col].astype(str).str.zfill(4)
+    df = df.copy()
+    prio_config = _load_labourmarked_config()["prioritert"]
 
+    # Check that level input is valid and normalise to set[int]
+    valid = {1, 2, 3, 4}
     if level is None:
-        levels_to_compute = [1, 2, 3, 4]
+        levels_to_compute = valid
     elif isinstance(level, int):
-        levels_to_compute = [level]
+        levels_to_compute = {level}
     else:
-        levels_to_compute = list(level)
+        levels_to_compute = set(level)
+
+    # Raise error is invalid level is provided
+    if invalid := levels_to_compute - valid:
+        raise ValueError(f"Invalid level(s): {sorted(invalid)}")
+
+    # Check and raise error if the required columns do not exist in the DataFrame
+    needed_cols = [status4_col]
+    if 3 in levels_to_compute:
+        needed_cols += prio_config["needed_cols_level3"]
+    
+    missing = [col for col in needed_cols if col not in df.columns]
+    if missing:
+        raise ValueError(f"DataFrame is missing required column(s): {missing}")
+
+    # Classify
+    codes = prio_config["codes"]
 
     if 1 in levels_to_compute:
-        df["prioritert_niva1"] = _classify_niva1(s4, p_map)
-    if 2 in levels_to_compute:
-        df["prioritert_niva2"] = _classify_niva2(s4, p_map)
-    if 3 in levels_to_compute:
-        df["prioritert_niva3"] = _classify_niva3(
-            df, s4, p_map, merge_intro_and_measures
+        df["prioritert_niva1"] = _match(
+            _get_prioritert_conditions1(df, codes, status4_col=status4_col)
         )
+    
+    if 2 in levels_to_compute:
+        df["prioritert_niva2"] = _match(
+            _get_prioritert_conditions2(df, codes, status4_col=status4_col)
+        )
+    
+    if 3 in levels_to_compute:
+        df["prioritert_niva3"] = _match(
+            _get_prioritert_conditions3(df, codes, merge_intro_and_measures, status4_col=status4_col)
+        )
+    
     if 4 in levels_to_compute:
-        df["prioritert_niva4"] = _classify_niva4(s4, p_map)
+        df["prioritert_niva4"] = _match(
+            _get_prioritert_conditions4(df, codes, status4_col=status4_col)
+        )
 
     return df
