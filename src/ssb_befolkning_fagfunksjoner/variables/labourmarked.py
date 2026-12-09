@@ -4,8 +4,8 @@ from typing import assert_never
 
 import pandas as pd
 
-from ssb_befolkning_fagfunksjoner.variables.labourmarked_helpers import _classify_prioritert
-from ssb_befolkning_fagfunksjoner.variables.labourmarked_helpers import _classify_sfp
+from ssb_befolkning_fagfunksjoner.variables.labourmarked_helpers import classify_prioritert
+from ssb_befolkning_fagfunksjoner.variables.labourmarked_helpers import classify_sfp
 
 StatusScheme: TypeAlias = Literal["sfp", "prioritert"]
 
@@ -83,16 +83,16 @@ def sfp_status(
 
     match scheme:
         case "sfp":
-            return _classify_sfp(
+            return classify_sfp(
                 df, status2_col=status2_col, status4_col=status4_col
             )
 
         case "prioritert":
-            return _classify_prioritert(
+            return classify_prioritert(
                 df,
                 level=level,
-                status4_col=status4_col,
                 merge_intro_and_measures=merge_intro_and_measures,
+                status4_col=status4_col,
             )
 
         case _:
