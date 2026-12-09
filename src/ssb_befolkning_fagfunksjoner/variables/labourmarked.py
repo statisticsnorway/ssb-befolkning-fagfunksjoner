@@ -1,5 +1,6 @@
 from typing import TypeAlias
 from typing import Literal
+from typing import assert_never
 
 import pandas as pd
 
@@ -80,18 +81,19 @@ def sfp_status(
         df, status2_col=status2_col, status4_col=status4_col, status8_col=status8_col
     )
 
-    if scheme == "sfp":
-        return _classify_sfp(
-            df, status2_col=status2_col, status4_col=status4_col
-        )
+    match scheme:
+        case "sfp":
+            return _classify_sfp(
+                df, status2_col=status2_col, status4_col=status4_col
+            )
 
-    elif scheme == "prioritert":
-        return _classify_prioritert(
-            df,
-            level=level,
-            status4_col=status4_col,
-            merge_intro_and_measures=merge_intro_and_measures,
-        )
+        case "prioritert":
+            return _classify_prioritert(
+                df,
+                level=level,
+                status4_col=status4_col,
+                merge_intro_and_measures=merge_intro_and_measures,
+            )
 
-    else:
-        raise ValueError("Scheme must be either 'sfp' or 'prioritert'")
+        case _:
+            assert_never(scheme)
