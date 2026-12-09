@@ -5,12 +5,10 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-# Load mapping configuration from TOML file
-_mapping_file = files("ssb_befolkning_fagfunksjoner.variables").joinpath(
-    "labourmarked_mappings.toml"
-)
-with _mapping_file.open("rb") as _f:
-    _MAPPINGS = tomllib.load(_f)
+
+def _load_labourmarked_config() -> dict[str, Any]:
+    with files("ssb_befolkning_fagfunksjoner.variables").joinpath("labourmarked_mappings.toml").open("rb") as f:
+        return tomllib.load(f)
 
 
 def _get_sfp_conditions(
