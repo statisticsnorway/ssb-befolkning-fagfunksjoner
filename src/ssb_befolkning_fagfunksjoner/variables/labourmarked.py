@@ -1,14 +1,20 @@
+from typing import TypeAlias
+from typing import Literal
+
 import pandas as pd
 
-from .labourmarked_helpers import _classify_prioritert
-from .labourmarked_helpers import _classify_sfp
+from ssb_befolkning_fagfunksjoner.variables.labourmarked_helpers import _classify_prioritert
+from ssb_befolkning_fagfunksjoner.variables.labourmarked_helpers import _classify_sfp
+
+StatusScheme: TypeAlias = Literal["sfp", "prioritert"]
 
 
 def status(
     df: pd.DataFrame,
-    status8_col: str = "pers_status8",
+    *,
     status2_col: str = "status2",
     status4_col: str = "status4",
+    status8_col: str = "pers_status8",
 ) -> pd.DataFrame:
     """Extracts status2 (2 first digits) and status4 (4 first digits) from an 8-digit status column.
 
@@ -34,12 +40,13 @@ def status(
 
 def sfp_status(
     df: pd.DataFrame,
-    scheme: str = "sfp",
+    scheme: StatusScheme = "sfp",
     level: int | list[int] | None = None,
-    status4_col: str = "status4",
-    status2_col: str = "status2",
-    status8_col: str = "pers_status8",
     merge_intro_and_measures: bool = False,
+    *,
+    status2_col: str = "status2",
+    status4_col: str = "status4",
+    status8_col: str = "pers_status8",
 ) -> pd.DataFrame:
     """Classifies individuals into labor market groups based on SFP status or Prioritert Arbeidsstyrkestatus.
 
