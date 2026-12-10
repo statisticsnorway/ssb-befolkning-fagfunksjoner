@@ -6,19 +6,27 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+# Konstanter for å unngå dupliserte tekststrenger i SonarCloud
+SYSSELSATT = "Sysselsatt"
+SYSSELSATT_OG_UNDER_UTDANNING = "Sysselsatt og under utdanning"
+UNDER_UTDANNING = "Under utdanning"
+UKJENT_STATUS = "Ukjent status"
+ANNET = "Annet"
+
+
 # Label correspondence table: name -> (code, shortname)
 SFP_LABELS = {
-    "Sysselsatt": (1, "Sysselsatt"),
-    "Sysselsatt og under utdanning": (2, "Sysselsatt og under utdanning"),
-    "Under utdanning": (3, "Under utdanning"),
-    "Introduksjonsordning": (4, "Under utdanning"),
+    SYSSELSATT: (1, SYSSELSATT),
+    SYSSELSATT_OG_UNDER_UTDANNING: (2, SYSSELSATT_OG_UNDER_UTDANNING),
+    UNDER_UTDANNING: (3, UNDER_UTDANNING),
+    "Introduksjonsordning": (4, UNDER_UTDANNING),
     "Registrert helt ledige": (5, "Registrert ledig eller på tiltak"),
     "Andre arbeidssøkende": (6, "Registrert ledig eller på tiltak"),
-    "Helserelaterte ytelser": (7, "Annet"),
-    "Sosialhjelp": (8, "Annet"),
-    "Kontantstøtte eller enslig forsørger": (9, "Annet"),
-    "Andre grupper": (10, "Annet"),
-    "Ukjent status": (11, "Ukjent status"),
+    "Helserelaterte ytelser": (7, ANNET),
+    "Sosialhjelp": (8, ANNET),
+    "Kontantstøtte eller enslig forsørger": (9, ANNET),
+    "Andre grupper": (10, ANNET),
+    UKJENT_STATUS: (11, UKJENT_STATUS),
 }
 
 
@@ -88,9 +96,9 @@ def _get_sfp_conditions(
     )
 
     return {
-        "Sysselsatt": is2["sysselsatt"] & ~har_utdanning,
-        "Sysselsatt og under utdanning": is2["sysselsatt"] & har_utdanning,
-        "Under utdanning": ingen_jobb_eller_intro & har_utdanning,
+        SYSSELSATT: is2["sysselsatt"] & ~har_utdanning,
+        SYSSELSATT_OG_UNDER_UTDANNING: is2["sysselsatt"] & har_utdanning,
+        UNDER_UTDANNING: ingen_jobb_eller_intro & har_utdanning,
         "Introduksjonsordning": har_intro & ~is2["sysselsatt"],
         "Registrert helt ledige": is2["arbeidsledig"] & ~har_utdanning & ~har_intro,
         "Andre arbeidssøkende": is4["arbeidssoekende"] & ~har_utdanning,
@@ -98,7 +106,7 @@ def _get_sfp_conditions(
         "Sosialhjelp": is4["sosialhjelp"],
         "Kontantstøtte eller enslig forsørger": is4["kontantstoette"],
         "Andre grupper": is2["andre"] | is4["andre"],
-        "Ukjent status": is2["ukjent"],
+        UKJENT_STATUS: is2["ukjent"],
     }
 
 
@@ -152,7 +160,7 @@ def _get_prioritert_conditions1(
             | is4["alderspensjon"]
             | is4["andre"]
         ),
-        "Ukjent status": is4["ukjent"],
+        UKJENT_STATUS: is4["ukjent"],
     }
 
 
@@ -175,7 +183,7 @@ def _get_prioritert_conditions2(
         | is4["ufoeretrygd"],
         "Mottakere av AFP/alderspensjon": is4["afp"] | is4["alderspensjon"],
         "Andre": is4["andre"],
-        "Ukjent status": is4["ukjent"],
+        UKJENT_STATUS: is4["ukjent"],
     }
 
 
@@ -211,7 +219,7 @@ def _get_prioritert_conditions3(
         "Mottaker av AFP": is4["afp"],
         "Mottaker av alderspensjon": is4["alderspensjon"],
         "Andre ordninger": is4["andre"],
-        "Ukjent status": is4["ukjent"],
+        UKJENT_STATUS: is4["ukjent"],
     }
 
     if merge_intro_and_measures:
@@ -248,7 +256,7 @@ def _get_prioritert_conditions4(
             | is4["alderspensjon"]
             | is4["andre"]
         ),
-        "Ukjent status": is4["ukjent"],
+        UKJENT_STATUS: is4["ukjent"],
     }
 
 
