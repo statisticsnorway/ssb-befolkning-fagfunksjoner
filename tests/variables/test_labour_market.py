@@ -66,9 +66,9 @@ def test_sfp_status_prioritert_scheme_all_levels() -> None:
                 "7208",  # Ukjent
             ],
             "akt_ordutd": ["0"] * 11,
-            "akt_aap": ["0"] * 11,
-            "akt_ufore": ["0"] * 11,
-            "akt_pensjon": ["0"] * 11,
+            "akt_arbap": ["0"] * 11,
+            "akt_variguf": ["0"] * 11,
+            "akt_aldersp": ["0"] * 11,
         }
     )
 
@@ -130,9 +130,9 @@ def test_sfp_status_prioritert_level_selection() -> None:
         {
             "status4": ["0808", "2408"],
             "akt_ordutd": ["0", "0"],
-            "akt_aap": ["0", "0"],
-            "akt_ufore": ["0", "0"],
-            "akt_pensjon": ["0", "0"],
+            "akt_arbap": ["0", "0"],
+            "akt_variguf": ["0", "0"],
+            "akt_aldersp": ["0", "0"],
         }
     )
 
@@ -154,9 +154,9 @@ def test_sfp_status_prioritert_level_3_sysselsatte_subgroups() -> None:
         {
             "status4": ["0808", "0808", "0808", "0808", "0808"],
             "akt_ordutd": ["1", "0", "0", "0", "0"],
-            "akt_aap": ["0", "1", "0", "0", "0"],
-            "akt_ufore": ["0", "0", "1", "0", "0"],
-            "akt_pensjon": ["0", "0", "0", "1", "0"],
+            "akt_arbap": ["0", "1", "0", "0", "0"],
+            "akt_variguf": ["0", "0", "1", "0", "0"],
+            "akt_aldersp": ["0", "0", "0", "1", "0"],
         }
     )
 
@@ -179,9 +179,9 @@ def test_sfp_status_prioritert_merge_intro_and_measures() -> None:
         {
             "status4": ["3240", "3208"],
             "akt_ordutd": ["0", "0"],
-            "akt_aap": ["0", "0"],
-            "akt_ufore": ["0", "0"],
-            "akt_pensjon": ["0", "0"],
+            "akt_arbap": ["0", "0"],
+            "akt_variguf": ["0", "0"],
+            "akt_aldersp": ["0", "0"],
         }
     )
 
@@ -249,18 +249,18 @@ def test_sfp_status_automatic_derivation_from_status8() -> None:
     )  # Sysselsatt (since status2="08" and akt_ordutd="0")
 
 
-def test_sfp_status_non_string_columns_raises_type_error() -> None:
+def test_sfp_status_non_string_columns_are_supported() -> None:
     df = pd.DataFrame(
         {
-            "status4": [808],  # int instead of str
-            "akt_ordutd": ["0"],
-            "akt_aap": ["0"],
-            "akt_ufore": ["0"],
-            "akt_pensjon": ["0"],
+            "status4": ["0808"],
+            "akt_ordutd": [0],  # int instead of str
+            "akt_arbap": [0],
+            "akt_variguf": [0],
+            "akt_aldersp": [0],
         }
     )
-    with pytest.raises(TypeError, match="Column\\(s\\) must be of string dtype"):
-        sfp_status(df, scheme="prioritert")
+    result = sfp_status(df, scheme="prioritert")
+    assert "prioritert_niva3" in result.columns
 
 
 def test_sfp_status_invalid_arguments_and_levels() -> None:

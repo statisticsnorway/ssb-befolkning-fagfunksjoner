@@ -40,16 +40,15 @@ def _load_lab_market_config() -> dict[str, Any]:
 
 
 def _validate_columns(df: pd.DataFrame, needed_cols: list[str]) -> None:
-    """Checks that required columns exist and have string dtype."""
+    """Checks that required columns exist."""
     missing = [col for col in needed_cols if col not in df.columns]
     if missing:
         raise ValueError(f"DataFrame is missing required column(s): {missing}")
 
-    non_string = [
-        col for col in needed_cols if not pd.api.types.is_string_dtype(df[col])
-    ]
-    if non_string:
-        raise TypeError(f"Column(s) must be of string dtype: {non_string}")
+
+def _is_active(series: pd.Series) -> pd.Series:
+    """Checks if a series has an active value (1, 1.0, '1', '01') regardless of dtype."""
+    return series.isin([1, 1.0, "1", "01"])
 
 
 def _match(conditions: dict[str, pd.Series]) -> pd.Series:
@@ -85,14 +84,14 @@ def _get_sfp_conditions(
     is2 = _code_flags(df, status2_col, codes["status2"])
     is4 = _code_flags(df, status4_col, codes["status4"])
 
-    har_utdanning = df["akt_ordutd"] == "1"
-    har_intro = df["akt_intro"] == "1"
+    har_utdanning = _is_active(df["akt_ordutd"])
+    har_intro = _is_active(df["akt_intro"])
     ingen_jobb_eller_intro = (
-        (df["akt_loheltid"] == "0")
-        & (df["akt_lodeltid"] == "0")
-        & (df["akt_lolto"] == "0")
-        & (df["akt_selvst"] == "0")
-        & (df["akt_intro"] == "0")
+        ~_is_active(df["akt_loheltid"])
+        & ~_is_active(df["akt_lodeltid"])
+        & ~_is_active(df["akt_lolto"])
+        & ~_is_active(df["akt_selvst"])
+        & ~_is_active(df["akt_intro"])
     )
 
     return {
@@ -198,10 +197,21 @@ def _get_prioritert_conditions3(
     is4 = _code_flags(df, status4_col, codes["status4"])
     sysselsatt = is4["sysselsatt"]
 
-    har_utdanning = df["akt_ordutd"] == "1"
-    har_aap = df["akt_aap"] == "1"
-    har_ufoeretrygd = df["akt_ufore"] == "1"
-    har_pensjon = df["akt_pensjon"] == "1"
+    har_utdanning = _is_active(df["akt_ordutd"])
+    har_aap = _is_active(df["akt_arbap"])
+    har_ufoeretrygd = _is_active(df["akt_variguf"])
+
+    har_aldersp = (
+        _is_active(df["akt_aldersp"])
+        if "akt_aldersp" in df.columns
+        else pd.Series(False, index=df.index)
+    )
+    har_afp = (
+        _is_active(df["akt_afp"])
+        if "akt_afp" in df.columns
+        else pd.Series(False, index=df.index)
+    )
+    har_pensjon = har_aldersp | har_afp
 
     conditions = {
         "Sysselsatte og under ordinær utdanning": sysselsatt & har_utdanning,
