@@ -2,10 +2,10 @@ from typing import Literal
 
 import pandas as pd
 
-from ssb_befolkning_fagfunksjoner.variables.labourmarked_helpers import (
+from ssb_befolkning_fagfunksjoner.variables.labourmarket_helpers import (
     classify_prioritert,
 )
-from ssb_befolkning_fagfunksjoner.variables.labourmarked_helpers import classify_sfp
+from ssb_befolkning_fagfunksjoner.variables.labourmarket_helpers import classify_sfp
 
 type StatusScheme = Literal["sfp", "prioritert"]
 

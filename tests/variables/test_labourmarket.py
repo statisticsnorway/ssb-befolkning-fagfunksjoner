@@ -1,8 +1,8 @@
 import pandas as pd
 import pytest
 
-from ssb_befolkning_fagfunksjoner.variables.labourmarked import sfp_status
-from ssb_befolkning_fagfunksjoner.variables.labourmarked import status
+from ssb_befolkning_fagfunksjoner.variables.labourmarket import sfp_status
+from ssb_befolkning_fagfunksjoner.variables.labourmarket import status
 
 
 def test_sfp_status_sfp_scheme() -> None:

@@ -1,7 +1,7 @@
 """Functions to create variables used in population statistics."""
 
-from .labourmarked import sfp_status
-from .labourmarked import status
+from .labourmarket import sfp_status
+from .labourmarket import status
 from .population import alderh
 from .population import alderu
 
