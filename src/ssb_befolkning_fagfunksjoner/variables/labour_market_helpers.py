@@ -23,9 +23,9 @@ SFP_LABELS = {
 
 
 @cache
-def _load_labourmarket_config() -> dict[str, Any]:
+def _load_lab_market_config() -> dict[str, Any]:
     path = files("ssb_befolkning_fagfunksjoner.variables").joinpath(
-        "labourmarket_mappings.toml"
+        "labour_market_mappings.toml"
     )
     with path.open("rb") as f:
         return tomllib.load(f)
@@ -109,7 +109,7 @@ def classify_sfp(
     status4_col: str,
 ) -> pd.DataFrame:
     """Helper function to perform SFP classification."""
-    sfp_config: dict[str, Any] = _load_labourmarket_config()["sfp"]
+    sfp_config: dict[str, Any] = _load_lab_market_config()["sfp"]
     needed_cols = [status2_col, status4_col] + sfp_config["needed_cols"]
 
     _validate_columns(df, needed_cols)
@@ -261,7 +261,7 @@ def classify_prioritert(
 ) -> pd.DataFrame:
     """Helper function to perform Prioritert Arbeidsstyrkestatus classification across levels."""
     df = df.copy()
-    prio_config = _load_labourmarket_config()["prioritert"]
+    prio_config = _load_lab_market_config()["prioritert"]
 
     # Check that level input is valid and normalise to set[int]
     valid_levels = [1, 2, 3, 4]
