@@ -25,7 +25,7 @@ andre          = ["6432"]
 
 
 [prioritert]
-needed_cols_level3 = ["akt_ordutd", "akt_aap", "akt_ufore", "akt_pensjon"]
+needed_cols_level3 = ["akt_ordutd", "akt_arbap", "akt_variguf", "akt_aldersp"]
 
 [prioritert.codes.status4]
 sysselsatt          = ["0808", "0816", "0824", "0832", "1608"]
