@@ -1,0 +1,41 @@
+# Configuration mappings for SFP and Prioritert Arbeidsstyrkestatus
+
+[sfp]
+needed_cols = [
+    "akt_ordutd",
+    "akt_loheltid",
+    "akt_lodeltid",
+    "akt_lolto",
+    "akt_selvst",
+    "akt_intro",
+]
+
+[sfp.codes.status2]
+sysselsatt   = ["08", "16"]
+arbeidsledig = ["24"]
+helse        = ["48"]
+andre        = ["56"]
+ukjent       = ["72"]
+
+[sfp.codes.status4]
+arbeidssoekende = ["3208", "3216", "3224", "3232"]
+sosialhjelp    = ["6424"]
+kontantstoette  = ["6408", "6416"]
+andre          = ["6432"]
+
+
+[prioritert]
+needed_cols_level3 = ["akt_ordutd", "akt_aap", "akt_ufore", "akt_pensjon"]
+
+[prioritert.codes.status4]
+sysselsatt          = ["0808", "0816", "0824", "0832", "1608"]
+arbeidsledig        = ["2408"]
+arbeidsmarkedstiltak = ["3208", "3216", "4816"]
+intro               = ["3240"]
+utdanning           = ["4008"]
+aap                 = ["4848"]
+ufoeretrygd          = ["4856", "4864"]
+afp                 = ["5616"]
+alderspensjon       = ["5632"]
+andre               = ["3224", "4808", "5608", "5624", "5640", "6408", "6416", "6424", "6432"]
+ukjent              = ["7208"]
