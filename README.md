@@ -24,119 +24,112 @@
 [black]: https://github.com/psf/black
 [poetry]: https://python-poetry.org/
 
-Collection of python functions used in statistics production in the Division for Population Statistics at Statistics Norway.
-
-## Features
-
-- TODO
-
-## Requirements
-
-- TODO
+Collection of Python utilities for statistics production in the Division for Population Statistics at [Statistics Norway].
 
 ## Installation
 
-To install the core library:
+Install the library with Poetry:
+
 ```bash
 poetry add ssb-befolkning-fagfunksjoner
 ```
 
-If you need SAS session support (which requires Java and a SAS installation), install the optional `sas` extra:
+For SAS session support (requires Java and a SAS installation), include the `sas` extra:
 
 ```bash
 poetry add ssb-befolkning-fagfunksjoner -E sas
 ```
-*(If using `pip`, use `pip install ssb-befolkning-fagfunksjoner[sas]`)*
 
-## Usage
+## Module Overview
 
-Optional features are imported identically to standard modules, but will raise a detailed `ImportError` pointing to the required extra if you attempt to use them without installing it first.
-
-### Reference Guide
-
-The library's utilities are grouped into structured submodule namespaces. Here is a quick reference cheat sheet:
-
-| Module Namespace | Key Utilities | Description |
+| Submodule | Key Exports | Description |
 | :--- | :--- | :--- |
-| **`date_tools`** | `EventParams`, `validate_reference_date`, `get_last_day_of_month` | Prompts, validations, calendar windows, and formatting of statistical dates. |
-| **`demographics`** | `birth_rates`, `dublettsjekk` | Calculations of birth rates, cohort analyses, and duplicate checks. |
-| **`io`** | `read_csv_case_indep_pd`, `read_csv_case_indep_pl` | Fast Pandas/Polars case-insensitive loaders for register CSVs. |
-| **`klass`** | `load_komm_nr`, `map_to_country_codes`, `load_verdensinndeling` | Direct integrations with SSB's KLASS system for region/country classification mapping. |
-| **`logs`** | `config_logging` | Standardized logging setup for both terminal display and Cloud/Local file-logging (including SSB headers). |
-| **`sas`** | `ManagedSASsession` | Session setups and helpers to safely run migrations and SAS operations on Dapla. |
+| **`paths`** | `HendelsePaths`, `BestandPaths`, `FileSpec`, `PathSettings` | Standardized Dapla bucket paths and file versioning (`_v{n}`, timestamps, `__DOC.json`). |
+| **`date_tools`** | `EventParams`, `validate_reference_date`, `get_last_day_of_month` | Period validation, Dapla period labels, calendar windows, and SQL query parameters. |
+| **`klass_tools`** | `update_komm_nr`, `validate_komm_nr`, `map_to_country_codes`, `aggregate_codes` | KLASS integrations for municipality changes, country codes, and regional aggregations. |
+| **`variables`** | `alderu`, `alderh`, `status`, `sfp_status` | Standard population age and labour-market status variables. |
+| **`demographics`** | `foedselsrate`, `samlet_fruktbarhet`, `order_country_codes` | Fertility rates, duplicate checks (`dublettsjekk`), and row comparisons (`sml_rader`). |
+| **`io`** | `read_csv_case_indep_pl`, `read_csv_case_indep_pd` | Case-insensitive CSV readers for Polars and Pandas. |
+| **`logs`** | `config_logging`, `FregLogger` | Console and file logging with run-context headers. |
+| **`sas`** | `ManagedSASsession`, `set_sas_password` | Context-managed SAS sessions (requires `[sas]` extra). |
 
 ---
 
-### EventParams
-`EventParams` contains logic for:
-- Prompting and validating parameters for event periods
-- Creating period labels
-- Computing calendar window for the chosen period
-- Exposing event parameters for parameterising SQL queries
+## Usage Examples
 
-Supported period types are:
-- `year`
-- `halfyear` (1-2)
-- `quarter` (1-4)
-- `month` (1-12)
-- `week` (ISO week, 1-53)
+### 1. Event Periods and File Paths (`date_tools` & `paths`)
 
-The class can be constructed with explicit arguments in code:
+Combine `EventParams` and `HendelsePaths` (or `BestandPaths` for stock data) to resolve versioned and timestamped files in Dapla buckets:
+
 ```python
-from ssb_befolkning_fagfunksjoner import EventParams
+from ssb_befolkning_fagfunksjoner.date_tools import EventParams
+from ssb_befolkning_fagfunksjoner.paths import BestandPaths, HendelsePaths
 
-# Example: March 2024, with default wait period (1 month, 0 days)
-params = EventParams(
-    year=2024,
-    period_type="month",
-    period_number=3,
-    specify_wait_period=False,  # default; can be omitted
+# 1. Define period (omit arguments to prompt interactively in the terminal)
+params = EventParams(year=2024, period_type="quarter", period_number=2)
+params.period_label        # '2024-Q2'
+params.window              # (datetime.date(2024, 4, 1), datetime.date(2024, 6, 30))
+params.to_query_params()   # {'start_date': ..., 'end_date': ..., 'etterslep_start': ..., 'etterslep_end': ...}
+
+# 2. Resolve event paths
+from config.config import settings
+paths = HendelsePaths.from_config(shortname="doede", settings)
+
+# Read latest timestamped raw extract: .../doede/inndata/2024/freg-doede_p2024-Q2_<YYYYMMDD_HHMMSS>.parquet
+in_path = paths.file("inndata", params.period_label, prefix="freg").latest_timestamp()
+
+# Write output, metadata (__DOC.json), and log with matching version number
+out_spec = paths.file("klargjorte-data", params.period_label)
+n = out_spec.next_version_number()
+write_path = out_spec.for_write(n)                                  # .../doede_p2024-Q2_v1.parquet
+doc_path = out_spec.metadata.for_write(n)                           # .../doede_p2024-Q2_v1__DOC.json
+log_path = paths.file("logg", params.period_label).for_write(n)     # .../doede_p2024-Q2_v1.log
+
+# Population stock paths use a reference date instead of a period label
+stock_paths = BestandPaths("befolkning", "gs://ssb-befolkning-data-produkt-prod")
+latest_stock = stock_paths.file("utdata", "2024-01-01").latest()
+```
+
+### 2. KLASS Municipality and Country Mapping (`klass_tools`)
+
+Update and validate historical municipality codes (`komm_nr`) or convert ISO alpha-3 country codes to SSB 3-digit codes:
+
+```python
+from ssb_befolkning_fagfunksjoner.klass_tools import (
+    map_to_country_codes,
+    update_komm_nr,
+    validate_komm_nr,
 )
+
+# Update municipality codes to the 2024 classification (validates by default)
+df["komm_nr"] = update_komm_nr(df["komm_nr"], year=2024)
+validate_komm_nr(df["komm_nr"], year=2024)
+
+# Convert ISO alpha-3 codes (e.g. "NOR", "SWE") to SSB 3-digit country codes
+df["landkode"] = map_to_country_codes(df["statsborgerskap"])
 ```
 
-If input arguments are omitted, the user will be prompted:
-- `year`: prompts for an integer between 1900 and current year
-- `period_type`: prompts for a valid period type
-    - Accepts both full names (`"quarter"`, `"month"`, etc.) and single-letter abbreviations (`"q"`, `"m"`, etc.)
-- `period_number`: prompted only when needed, with appropriate range checks (e.g. 1-12 for months)
+### 3. Demographic Variables, IO, and Logging (`variables`, `io` & `logs`)
+
 ```python
-from ssb_befolkning_fagfunksjoner import EventParams
+from ssb_befolkning_fagfunksjoner.io import read_csv_case_indep_pd
+from ssb_befolkning_fagfunksjoner.logs import config_logging
+from ssb_befolkning_fagfunksjoner.variables import alderh, alderu
 
-# Will ask the user for missing values in the terminal
-params = EventParams()
+# Configure console and file logging with metadata header
+config_logging(logfile=log_path, context={"period": params.period_label})
+
+# Load CSV with case-insensitive column matching
+df = read_csv_case_indep_pd(
+    "raw_extract.csv",
+    cols=["fnr", "foedselsdato", "hendelsesdato"],
+    sep=";",
+)
+
+# Compute completed age at event date (alderh) and age at end of year (alderu)
+df["alderh"] = alderh(df["foedselsdato"], df["hendelsesdato"])
+df["alderu"] = alderu(df["foedselsdato"], year=2024)
 ```
-
-Once the class is constructed, get the period label as follows:
-```python
-# Example: March 2024, with default wait period
-period_label = params.period_label
-# "p2024-03"
-```
-
-Get the start and end dates of the period using the window property:
-```python
-# Example: March 2024, with default wait period
-start_date, end_date = params.window
-# datetime.date(2024, 3, 1), datetime.date(2024, 3, 31)
-```
-
-Get a dict used for parameterising SQL-queries:
-```python
-sql_param = params.to_query_params()
-# {
-#   "start_date": datetime.date(2024, 3, 1),
-#   "end_date": datetime.date(2024, 3, 31),
-#   "etterslep_start": datetime.date(2024, 4, 1),
-#   "etterslep_end": datetime.date(2024, 4, 30)
-# }
-```
-
-
-### Demographics
-
-### KLASS utils
-
-### Kommnr
 
 ## Contributing
 
