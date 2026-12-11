@@ -71,12 +71,9 @@ params.period_label        # '2024-Q2'
 params.window              # (datetime.date(2024, 4, 1), datetime.date(2024, 6, 30))
 params.to_query_params()   # {'start_date': ..., 'end_date': ..., 'etterslep_start': ..., 'etterslep_end': ...}
 
-# 2. Resolve event paths (or use HendelsePaths.from_config("doede", settings))
-paths = HendelsePaths(
-    shortname="doede",
-    product_bucket="gs://ssb-befolkning-data-produkt-prod",
-    shared_bucket_template="gs://ssb-{bucket_name}-data-delt-prod",
-)
+# 2. Resolve event paths
+from config.config import settings
+paths = HendelsePaths.from_config(shortname="doede", settings)
 
 # Read latest timestamped raw extract: .../doede/inndata/2024/freg-doede_p2024-Q2_<YYYYMMDD_HHMMSS>.parquet
 in_path = paths.file("inndata", params.period_label, prefix="freg").latest_timestamp()
