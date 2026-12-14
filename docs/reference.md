@@ -26,6 +26,7 @@ Subpackages
    ssb_befolkning_fagfunksjoner.io
    ssb_befolkning_fagfunksjoner.klass_tools
    ssb_befolkning_fagfunksjoner.logs
+   ssb_befolkning_fagfunksjoner.paths
    ssb_befolkning_fagfunksjoner.sas
    ssb_befolkning_fagfunksjoner.variables
 ```
